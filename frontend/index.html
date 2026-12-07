@@ -1,0 +1,861 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trust Fund - Aevum</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.4/ethers.umd.min.js"></script>
+  <style>
+    :root {
+      --black: #134e4a;
+      --ink: #0f172a;
+      --muted: #334155;
+      --line: #67e8f9;
+      --bg: #ecfeff;
+      --card: #ffffff;
+      --blue: #0891b2;
+      --blue-dark: #0e7490;
+      --blue-soft: #cffafe;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .topbar { background: var(--black); color: #fff; padding: 18px 20px; }
+    .topbar-inner {
+      max-width: 100%; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: nowrap;
+    }
+    .brand { font-weight: 700; font-size: 18px; letter-spacing: 0.2px; }
+    .brand span { color: #a5f3fc; }
+    .wrap { max-width: 100%; margin: 0; padding: 0 0 40px; }
+    .intro, .card {
+      background: #c8f2f0;
+      border-radius: 0;
+      padding: 16px 16px 32px;
+      box-shadow: none;
+      margin-bottom: 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .intro h1 { margin: 0 0 6px; font-size: 24px; color: var(--black); }
+    .intro p { margin: 0; color: var(--muted); }
+    .warn {
+      margin-top: 12px; padding: 12px 14px;
+      background: #fef3c7; color: #92400e;
+      border-radius: 10px; font-size: 14px;
+    }
+    .card-head { display: block; margin: -16px -16px 16px; padding: 0; text-align: center; }
+    .step {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: var(--blue); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 14px; flex-shrink: 0;
+    }
+    .card h2 { margin: 0; width: 100%; text-align: center; font-size: 18px; color: #fff; font-weight: 800; background: var(--blue); padding: 10px 18px; border-radius: 0; }
+    label { display: block; margin-top: 10px; font-size: 14px; font-weight: 600; color: var(--ink); }
+    .hint { font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 4px; }
+    input, textarea {
+      width: 100%; margin-top: 6px;
+      height: 32px; padding: 6px 10px; font-size: 14px;
+      border: 1px solid var(--line); border-radius: 10px;
+      background: #fafafa; color: var(--ink);
+      font-family: inherit;
+    }
+    input:focus, textarea:focus { outline: none; border-color: var(--blue); background: #fff; box-shadow: 0 0 0 3px var(--blue-soft); }
+    textarea { min-height: 32px; resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (max-width: 480px) { .row { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) {
+      .hero { padding: 20px 16px; }
+      .hero h1 { font-size: 24px; }
+      .hero p { font-size: 15px; }
+      .hero-actions a { flex: 1; text-align: center; }
+      .card { padding: 14px 14px 28px; }
+      .card-head { margin: -14px -14px 14px; }
+      .duration-field { max-width: 100%; }
+      .status-bar { top: 68px; right: 8px; max-width: 90vw; }
+    }
+    @media (min-width: 900px) {
+      .hero h1 { font-size: 34px; }
+    }
+    button {
+      margin-top: 18px;
+      padding: 12px 20px; font-size: 15px; font-weight: 600;
+      background: #134e4a; color: #fff;
+      border: none; border-radius: 10px; cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:hover { background: #0f3d3a; }
+    button.ghost { background: #fff; color: var(--blue); border: 1px solid var(--blue); }
+    button.ghost:hover { background: var(--blue-soft); }
+    button.wide { width: 66.67%; display: block; margin-left: auto; margin-right: auto; }
+    button.small { margin-top: 8px; padding: 8px 14px; font-size: 14px; }
+    button:disabled { opacity: 0.5; cursor: wait; }
+    .project {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .project:hover { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+    .project.selected { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+    .project-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .project-top b { color: var(--black); font-size: 16px; }
+    .project-desc { color: var(--ink); font-size: 14px; margin: 6px 0 0; }
+    .tag {
+      font-size: 12px; font-weight: 600; color: var(--blue);
+      background: var(--blue-soft); padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+    }
+    .bar { height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+    .bar > div { height: 100%; background: var(--blue); border-radius: 999px; }
+    .muted { color: var(--muted); font-size: 13px; margin-top: 6px; }
+    .project-row { display: flex; align-items: stretch; gap: 8px; margin-top: 10px; }
+    .project-list { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; flex: 1; min-width: 0; scrollbar-width: thin; }
+    .project-list .project { flex: 0 0 100%; max-width: 100%; margin-top: 0; scroll-snap-align: start; padding-top: 20px; padding-bottom: 20px; }
+    .row-arrow { flex-shrink: 0; width: 36px; background: #fff; color: var(--blue); border: 1px solid var(--blue); border-radius: 10px; font-size: 20px; font-weight: 700; align-self: center; margin-top: 0; }
+    .modal { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+    .modal-box { background: #fff; border-radius: 14px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; padding: 28px 24px 24px; position: relative; box-shadow: 0 12px 32px rgba(0,0,0,0.25); }
+    .modal-box .project-top, .modal-box .bar, .modal-box .project-desc, .modal-box .project > .muted { display: none; }
+    .modal-x { position: absolute; top: 10px; right: 12px; width: 32px; height: 32px; border-radius: 50%; background: var(--blue-soft); color: var(--blue-dark); border: none; font-size: 20px; font-weight: 700; line-height: 1; margin: 0; padding: 0; }
+    .modal-box .project { border: none; border-radius: 0; padding: 0; margin-top: 0; cursor: default; }
+    .modal-box .project:hover { border-color: transparent; box-shadow: none; }
+    .project-details { display: none; }
+    .project.open .project-details { display: block; }
+    .milestone {
+      margin-top: 12px; padding: 12px;
+      background: var(--blue-soft);
+      border-radius: 10px; font-size: 14px;
+    }
+    .milestone b { color: var(--black); }
+    .milestone input { background: #fff; margin-top: 8px; }
+    .milestone button { margin: 8px 8px 0 0; }
+    .milestone img { max-width: 100%; border-radius: 8px; margin-top: 8px; }
+    .refresh-row { text-align: right; margin-top: 14px; }
+    .refresh-row button { margin-top: 0; width: auto; }
+    .mode-row { display: flex; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
+    .mode-row label { margin-top: 0; font-weight: 400; display: flex; gap: 6px; align-items: center; }
+    .mode-row input { width: auto; margin-top: 0; }
+    .mode-row input[type="radio"] { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; border: 2px solid var(--blue); border-radius: 50%; background: #fff; flex-shrink: 0; cursor: pointer; padding: 0; }
+    .mode-row input[type="radio"]:checked { background: var(--blue); box-shadow: inset 0 0 0 3px #fff; }
+    .mode-row input[type="radio"]:focus { outline: none; box-shadow: none; }
+    .mode-row input[type="radio"]:checked:focus { box-shadow: inset 0 0 0 3px #fff; }
+    .duration-field { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 10px; background: #fff; margin-top: 6px; overflow: hidden; max-width: 100%; height: 32px; }
+    .duration-field input { border: none; margin: 0; background: #fff; color: var(--ink); flex: 1; min-width: 0; height: 100%; font-size: 14px; }
+    .duration-field input:focus { box-shadow: none; }
+    .unit-toggle { display: flex; flex-shrink: 0; }
+    .unit-toggle button { margin: 0; padding: 0 8px; font-size: 12px; font-weight: 700; background: #f4f5f7; color: var(--ink); border: none; border-left: 1px solid var(--line); border-radius: 0; }
+    .unit-toggle button.active { background: #134e4a !important; color: #fff !important; font-weight: 800; }
+    .info { position: relative; display: inline-flex; width: 16px; height: 16px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 11px; font-weight: 700; align-items: center; justify-content: center; cursor: help; margin-left: 6px; vertical-align: middle; }
+    .info .tooltip { visibility: hidden; position: absolute; left: 24px; top: -8px; width: 240px; background: var(--black); color: #fff; padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 400; line-height: 1.4; z-index: 10; }
+    .info:hover .tooltip, .info:focus .tooltip { visibility: visible; }
+    .chip-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; justify-content: center; }
+    .chip-row button { margin-top: 0; padding: 8px 12px; font-size: 13px; background: var(--blue-soft); color: var(--blue); border: 1px solid var(--blue); }
+    .chip-row button:hover { background: var(--blue); color: #fff; }
+    .deadline-preview { margin-top: 8px; padding: 10px 12px; background: var(--blue-soft); border-radius: 10px; font-size: 14px; color: var(--black); }
+    .hero { background: linear-gradient(135deg, #0891b2, #0e7490 55%, #134e4a); color: #fff; border-radius: 0; padding: 28px 24px; box-shadow: none; margin-bottom: 0; }
+    .hero h1 { margin: 0 0 8px; font-size: 30px; line-height: 1.2; color: #fff; }
+    .hero p { margin: 0; color: #cffafe; font-size: 16px; }
+    .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+    .hero-actions a { display: inline-block; padding: 12px 18px; border-radius: 10px; font-weight: 700; font-size: 15px; text-decoration: none; background: #fff; color: #0e7490; }
+    .hero-actions a.ghost-link { background: transparent; color: #fff; border: 1px solid #a5f3fc; }
+    .hero-actions a { transition: transform 0.15s, box-shadow 0.15s; }
+    .hero-actions a:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 10px 20px rgba(0,0,0,0.25); }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 0; padding: 16px 24px; background: var(--bg); }
+    @media (max-width: 560px) { .steps { grid-template-columns: 1fr; } }
+    .step-card { background: #fff; border: 1px solid var(--line); border-top: 4px solid var(--blue); border-radius: 14px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); transition: background 0.15s, transform 0.15s, box-shadow 0.15s; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; min-height: 110px; }
+    .step-card:hover { background: var(--blue-soft); transform: translateY(-2px); box-shadow: 0 8px 16px rgba(8,145,178,0.18); }
+    .step-card b { display: block; font-size: 15px; color: var(--ink); margin-bottom: 4px; }
+    .step-card span { font-size: 13px; color: var(--muted); }
+    .step-num { display: inline-flex; width: 28px; height: 28px; border-radius: 50%; background: var(--blue-soft); color: var(--blue-dark); font-weight: 700; align-items: center; justify-content: center; margin-bottom: 8px; }
+    .project { border-top: 4px solid var(--blue); background: #ffffff; }
+    .status-bar {
+      display: none;
+      position: fixed;
+      top: 76px;
+      right: 16px;
+      left: auto;
+      width: auto;
+      max-width: min(90vw, 360px);
+      margin: 0;
+      padding: 12px 16px;
+      background: var(--black);
+      color: #ffffff;
+      border-radius: 10px;
+      font-size: 14px;
+      word-break: break-word;
+      min-height: 0;
+      z-index: 999;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">Trust <span>Fund</span></div>
+      <button id="connectBtn" class="ghost" style="margin-top:0;">Connect MetaMask</button>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Get funded. Prove it. Get paid.</h1>
+      <p>Trust Fund connects people who need funding with people ready to fund them. Start a fundraiser, set your goals, and let backers fund it in tUSD8. When you reach a goal, show your proof and get paid for it.</p>
+      <div class="hero-actions">
+        <a href="#newProjectCard">Start a fundraiser</a>
+        <a href="#projectsCard" class="ghost-link">Browse projects</a>
+      </div>
+      <p id="walletInfo" style="margin-top:14px; color:#cffafe; font-size:13px; word-break: break-all;"></p>
+    </div>
+    <div class="steps">
+      <div class="step-card"><b>Start a fundraiser</b><span>Set your goal, your recipient, and how long it runs.</span></div>
+      <div class="step-card"><b>Get funded</b><span>Backers fund it in tUSD8, and the money is held safely in the contract.</span></div>
+      <div class="step-card"><b>Prove it and get paid</b><span>Show proof for a goal, backers vote, and the payout is released.</span></div>
+    </div>
+    <div class="card" id="newProjectCard">
+      <div class="card-head"><h2>New project</h2></div>
+      <label>Project name
+        <input id="projectName" type="text" placeholder="Community garden in Lagos" required>
+      </label>
+      <label>Description
+        <textarea id="projectDescription" placeholder="What will the money do, and who will it help?"></textarea>
+      </label>
+      <label>Recipient address
+        <input id="payee" type="text" placeholder="0x... leave blank to pay yourself">
+      </label>
+      <label>Payout mode <span class="info" tabindex="0">i<span class="tooltip">Trust means the recipient must submit proof for each goal, and backers vote before the money is released. If the goal is missed, backers get a refund. No proof means the recipient is paid whatever was raised once the deadline passes, with no refund.</span></span></label>
+      <div class="mode-row">
+        <label>Trust, proof required <input type="radio" name="mode" value="trust" checked></label>
+        <label>No proof, pay automatically <input type="radio" name="mode" value="noproof"></label>
+      </div>
+      <label>Target
+        <input id="goal" type="number" min="0" step="0.000001" placeholder="100">
+      </label>
+      <div class="row">
+        <label>Goal 1 payout (tUSD8)<input id="m1" type="number" min="0" step="0.000001" value="100"></label>
+        <label id="goalRow2" style="display:none;">Goal 2 payout (tUSD8)<input id="m2" type="number" min="0" step="0.000001" value="0"></label>
+        <label id="goalRow3" style="display:none;">Goal 3 payout (tUSD8)<input id="m3" type="number" min="0" step="0.000001" value="0"></label>
+        <label id="goalRow4" style="display:none;">Goal 4 payout (tUSD8)<input id="m4" type="number" min="0" step="0.000001" value="0"></label>
+        <label id="goalRow5" style="display:none;">Goal 5 payout (tUSD8)<input id="m5" type="number" min="0" step="0.000001" value="0"></label>
+      </div>
+      <button id="addGoalBtn" type="button" class="ghost small">Add goal</button>
+      <label>Duration</label>
+      <div class="duration-field">
+        <input id="durationAmount" type="number" min="1" step="1" value="7" aria-label="Duration amount">
+        <div class="unit-toggle" role="group" aria-label="Duration unit">
+          <button type="button" data-unit="minutes" aria-pressed="false">Min</button>
+          <button type="button" data-unit="hours" aria-pressed="false">Hr</button>
+          <button type="button" data-unit="days" class="active" aria-pressed="true">Day</button>
+        </div>
+      </div>
+      <div id="deadlinePreview" class="deadline-preview"></div>
+      <button id="createBtn" class="wide">Create project</button>
+    </div>
+    <div class="card" id="projectsCard">
+      <div class="card-head"><h2>Projects</h2></div>
+      <label>Search projects
+        <input id="searchInput" type="text" placeholder="Search by name, for example garden">
+      </label>
+      <p id="activeLabel" class="muted" style="display:none; font-weight:700; color: var(--blue-dark);">Active fundraisers</p>
+      <div class="project-row">
+        <button type="button" class="row-arrow" id="activePrev" aria-label="Previous project">&lsaquo;</button>
+        <div id="projectList" class="project-list"><div class="project"><div class="project-top"><b>Community garden in Lagos</b><span class="tag">Demo | Funding | Trust</span></div><div class="bar"><div style="width:62%"></div></div><div class="muted">62 of 100 tUSD8 raised (62%) | Released: 0 tUSD8</div></div><div class="project"><div class="project-top"><b>School books for kids in Abuja</b><span class="tag">Demo | Funding | No proof</span></div><div class="bar"><div style="width:36%"></div></div><div class="muted">18 of 50 tUSD8 raised (36%) | Released: 0 tUSD8</div></div><div class="project"><div class="project-top"><b>Clean water well in Kano</b><span class="tag">Demo | Funding | Trust</span></div><div class="bar"><div style="width:73%"></div></div><div class="muted">145 of 200 tUSD8 raised (73%) | Released: 0 tUSD8</div></div></div>
+        <button type="button" class="row-arrow" id="activeNext" aria-label="Next project">&rsaquo;</button>
+      </div>
+    </div>
+    <div class="card" id="completedCard">
+      <div class="card-head"><h2>Completed fundraising</h2></div>
+      <div class="project-row">
+        <button type="button" class="row-arrow" id="donePrev" aria-label="Previous project">&lsaquo;</button>
+        <div id="completedList" class="project-list"><div class="project"><div class="project-top"><b>Solar lights for a village</b><span class="tag">Demo | Active | Trust</span></div><div class="bar"><div style="width:100%"></div></div><div class="muted">80 of 80 tUSD8 raised (100%) | Released: 40 tUSD8</div></div><div class="project"><div class="project-top"><b>Food drive in Port Harcourt</b><span class="tag">Demo | Completed | No proof</span></div><div class="bar"><div style="width:70%"></div></div><div class="muted">42 of 60 tUSD8 raised (70%) | Released: 42 tUSD8</div></div><div class="project"><div class="project-top"><b>Coding bootcamp for teens</b><span class="tag">Demo | Refunding | Trust</span></div><div class="bar"><div style="width:60%"></div></div><div class="muted">90 of 150 tUSD8 raised (60%) | Released: 0 tUSD8</div></div><div class="project"><div class="project-top"><b>Health clinic supplies</b><span class="tag">Demo | Completed | Trust</span></div><div class="bar"><div style="width:100%"></div></div><div class="muted">120 of 120 tUSD8 raised (100%) | Released: 120 tUSD8</div></div><div class="project"><div class="project-top"><b>Playground repair in Enugu</b><span class="tag">Demo | Completed | No proof</span></div><div class="bar"><div style="width:100%"></div></div><div class="muted">40 of 40 tUSD8 raised (100%) | Released: 40 tUSD8</div></div></div>
+        <button type="button" class="row-arrow" id="doneNext" aria-label="Next project">&rsaquo;</button>
+      </div>
+    </div>
+    <div id="projectModal" class="modal" style="display:none;">
+      <div class="modal-box">
+        <button type="button" id="modalClose" class="modal-x" aria-label="Close">&times;</button>
+        <div id="modalContent"></div>
+      </div>
+    </div>
+    <div id="status" class="status-bar">Ready.</div>
+  </div>
+<script>
+  const CONTRACT = "0x4877DD15226A487Ceb804BF0C6a35B21F4CC6959";
+  const TOKEN = "0x456569838f1d43009A91ebA4263147Afd7233483";
+  const CHAIN_ID = 44005;
+  const CHAIN_HEX = "0xABE5";
+  const DECIMALS = 6;
+  const MAX_PROJECTS = 50;
+  const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
+
+  const ABI = [
+    "function createProject(string name, string description, address payee, uint256 goal, uint256 deadline, uint256[] amounts, bool requiresProof) returns (uint256)",
+    "function contribute(uint256 id, uint256 amount)",
+    "function finalizeFunding(uint256 id)",
+    "function submitProof(uint256 id, uint256 milestoneIndex, string proofURI)",
+    "function vote(uint256 id, uint256 milestoneIndex, bool approve)",
+    "function releaseMilestone(uint256 id, uint256 milestoneIndex)",
+    "function refund(uint256 id)",
+    "function projectCount() view returns (uint256)",
+    "function milestoneCount(uint256 id) view returns (uint256)",
+    "function getMilestone(uint256 id, uint256 milestoneIndex) view returns (uint256 amount, string proofURI, uint256 yesVotes, uint256 noVotes, uint8 state)",
+    "function getProject(uint256 id) view returns (address owner, address payee, string name, string description, uint256 goal, uint256 deadline, uint256 totalRaised, uint256 released, bool requiresProof, uint8 state)",
+    "function hasVoted(uint256 id, uint256 milestoneIndex, address voter) view returns (bool)",
+    "function contributions(uint256 id, address backer) view returns (uint256)",
+    "function token() view returns (address)"
+  ];
+  const TOKEN_ABI = [
+    "function approve(address spender, uint256 amount) returns (bool)",
+    "function allowance(address owner, address spender) view returns (uint256)",
+    "function balanceOf(address account) view returns (uint256)"
+  ];
+  const STATES = ["Funding", "Active", "Completed", "Refunding"];
+  const MILESTONE_STATES = ["Pending", "Submitted", "Released"];
+
+  let provider = null;
+  let signer = null;
+  let account = null;
+  let loadedProjects = [];
+  let selectedProjectId = null;
+  let proofUrls = {};
+
+  const $ = (id) => document.getElementById(id);
+  let statusTimer = null;
+  const show = (msg, ms) => {
+    const el = $("status");
+    el.textContent = msg;
+    el.style.display = "block";
+    if (statusTimer) clearTimeout(statusTimer);
+    statusTimer = setTimeout(() => { el.style.display = "none"; }, ms || 3000);
+  };
+  const esc = (text) => {
+    const d = document.createElement("div");
+    d.textContent = String(text);
+    return d.innerHTML;
+  };
+  const toUnits = (text) => {
+    if (!text || text.trim() === "") return null;
+    return ethers.parseUnits(text.trim(), DECIMALS);
+  };
+  const short = (addr) => addr.slice(0, 6) + "..." + addr.slice(-4);
+  const contractReady = () => CONTRACT !== ZERO_ADDRESS;
+  const fundingContract = (withSigner) => new ethers.Contract(CONTRACT, ABI, withSigner ? signer : provider);
+  const tokenContract = (withSigner) => new ethers.Contract(TOKEN, TOKEN_ABI, withSigner ? signer : provider);
+  const selectProject = (id, name) => {
+    selectedProjectId = id;
+    if ($("selectedInfo")) $("selectedInfo").textContent = "Selected project: " + name;
+    if ($("selectedInfo2")) $("selectedInfo2").textContent = "Selected project: " + name;
+    document.querySelectorAll(".project").forEach((el) => {
+      el.classList.toggle("selected", Number(el.dataset.projectId) === id);
+    });
+    show("Selected project: " + name + ". Open the project card to contribute, finalize, or claim a refund.");
+  };
+
+  let durationUnit = "days";
+  const durationMinutes = () => {
+    const amount = Number($("durationAmount").value || "0");
+    if (durationUnit === "minutes") return amount;
+    if (durationUnit === "hours") return amount * 60;
+    return amount * 1440;
+  };
+  const setDurationUnit = (unit) => {
+    durationUnit = unit;
+    document.querySelectorAll(".unit-toggle button").forEach((b) => {
+      const active = b.dataset.unit === unit;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+    updateDeadlinePreview();
+  };
+  const updateDeadlinePreview = () => {
+    const mins = durationMinutes();
+    if (!mins || mins <= 0) { $("deadlinePreview").textContent = ""; return; }
+    const d = new Date(Date.now() + mins * 60 * 1000);
+    const amountText = $("durationAmount").value || "0";
+    const unitText = durationUnit === "minutes" ? "Minutes" : durationUnit === "hours" ? "Hours" : "Days";
+    $("deadlinePreview").textContent = "Duration: " + amountText + " " + unitText + " | Ends: " + d.toLocaleString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" });
+  };
+  updateDeadlinePreview();
+  $("durationAmount").addEventListener("input", updateDeadlinePreview);
+  document.querySelectorAll(".unit-toggle button").forEach((b) => {
+    b.addEventListener("click", () => setDurationUnit(b.dataset.unit));
+  });
+
+  const switchToTestnet = async () => {
+    show("Switch to QDay Aevum Testnet in MetaMask...");
+    try {
+      await provider.send("wallet_switchEthereumChain", [{ chainId: CHAIN_HEX }]);
+    } catch (err) {
+      if (err && err.code === 4902) {
+        await provider.send("wallet_addEthereumChain", [{
+          chainId: CHAIN_HEX,
+          chainName: "QDay Aevum Testnet",
+          rpcUrls: ["https://rpc-test.qday.info"],
+          blockExplorerUrls: ["https://explorer-test.qday.info"],
+          nativeCurrency: { name: "tQDAY", symbol: "tQDAY", decimals: 18 }
+        }]);
+      } else {
+        throw err;
+      }
+    }
+    const net = await provider.getNetwork();
+    if (Number(net.chainId) !== CHAIN_ID) throw new Error("Switch to QDay Aevum Testnet to continue.");
+  };
+
+  const connect = async () => {
+    if (!window.ethereum) throw new Error("MetaMask not found. Install it and reload.");
+    provider = new ethers.BrowserProvider(window.ethereum);
+    await provider.send("eth_requestAccounts", []);
+    const net = await provider.getNetwork();
+    if (Number(net.chainId) !== CHAIN_ID) await switchToTestnet();
+    signer = await provider.getSigner();
+    account = await signer.getAddress();
+    const message = "Sign in to Trust Fund\n\nWallet: " + account + "\nNetwork: QDay Aevum Testnet (44005)\n\nThis signature proves you own this wallet. It costs nothing and moves no funds.";
+    show("Sign the message in MetaMask to prove you own this wallet...");
+    const signature = await signer.signMessage(message);
+    const recovered = ethers.verifyMessage(message, signature);
+    if (recovered.toLowerCase() !== account.toLowerCase()) throw new Error("Signature did not match your wallet.");
+    const balance = await tokenContract(false).balanceOf(account);
+    $("walletInfo").textContent = "Connected: " + account + " | tUSD8: " + ethers.formatUnits(balance, DECIMALS);
+    $("connectBtn").textContent = "Connected";
+  };
+
+  const updateConnectButton = async () => {
+    if (!window.ethereum || account) return;
+    try {
+      const p = new ethers.BrowserProvider(window.ethereum);
+      const net = await p.getNetwork();
+      if (Number(net.chainId) !== CHAIN_ID) $("connectBtn").textContent = "Switch network";
+    } catch (e) {}
+  };
+  updateConnectButton();
+  if (window.ethereum) {
+    window.ethereum.on("chainChanged", () => {
+      signer = null;
+      account = null;
+      $("connectBtn").textContent = "Connect MetaMask";
+      $("walletInfo").textContent = "";
+      updateConnectButton();
+      show("Network changed. Connect again and sign in.");
+    });
+    window.ethereum.on("accountsChanged", () => {
+      signer = null;
+      account = null;
+      $("connectBtn").textContent = "Connect MetaMask";
+      $("walletInfo").textContent = "";
+      show("Wallet account changed. Connect again and sign in.");
+    });
+  };
+
+  const send = async (fn, argsFn, label) => {
+    try {
+      if (!contractReady()) throw new Error("Paste the new redeployed contract address into CONTRACT first.");
+      const args = argsFn();
+      if (!signer) await connect();
+      const c = fundingContract(true);
+      show("Confirm " + label + " in MetaMask...");
+      const tx = await c[fn](...args);
+      show("Sent. Waiting for confirmation...");
+      await tx.wait();
+      show(label + " done! Tx: " + tx.hash, 10000);
+      loadProjects().catch(() => {});
+      return true;
+    } catch (err) {
+      show("Error: " + (err.shortMessage || err.reason || err.message));
+      return false;
+    }
+  };
+
+  const uploadProofFile = async (file) => {
+    show("Uploading proof image...");
+    const form = new FormData();
+    form.append("files[]", file);
+    try {
+      const res = await fetch("https://pomf.lain.la/upload.php", { method: "POST", body: form });
+      const data = await res.json();
+      if (data && data.success && data.files && data.files[0] && data.files[0].url) return data.files[0].url;
+    } catch (e) {}
+    const form2 = new FormData();
+    form2.append("reqtype", "fileupload");
+    form2.append("fileToUpload", file);
+    try {
+      const res2 = await fetch("https://catbox.moe/user/api.php", { method: "POST", body: form2 });
+      const text = await res2.text();
+      if (text && text.startsWith("http")) return text.trim();
+    } catch (e) {}
+    throw new Error("Proof upload failed. Try a smaller image, or paste a proof link instead.");
+  };
+
+  const proofView = (proofURI) => {
+    if (!proofURI) return "";
+    const isVideo = /\.(mp4|mov|webm)$/i.test(proofURI);
+    const isImage = !isVideo && (/\.(png|jpg|jpeg|gif|webp)$/i.test(proofURI) || proofURI.includes("pomf") || proofURI.includes("catbox"));
+    const link = "<div class=\"muted\">Proof: <a href=\"" + esc(proofURI) + "\" target=\"_blank\" rel=\"noopener\">" + esc(proofURI) + "</a></div>";
+    return link + (isImage ? "<img src=\"" + esc(proofURI) + "\" alt=\"Proof image\">" : "");
+  };
+
+  const milestoneHtml = (i, m, idx, canSubmitProof, isBacker, hasVotedFlag, state, requiresProof, raised, canRelease) => {
+    const amount = ethers.formatUnits(m.amount, DECIMALS);
+    const yes = ethers.formatUnits(m.yesVotes, DECIMALS);
+    const no = ethers.formatUnits(m.noVotes, DECIMALS);
+    const label = Number(m.state) === 2 && raised === 0 ? "Not funded" : MILESTONE_STATES[Number(m.state)];
+    let actions = "";
+    if (canSubmitProof && requiresProof && state === "Active" && Number(m.state) === 0) {
+      actions += "<label>Proof image or file<input id=\"proof-file-" + i + "-" + idx + "\" type=\"file\" accept=\"image/*,.pdf,.mp4,.mov\"></label>" +
+        "<input id=\"proof-" + i + "-" + idx + "\" type=\"text\" placeholder=\"Or paste a proof link\">" +
+        "<button type=\"button\" class=\"small\" data-action=\"proof\" data-id=\"" + i + "\" data-idx=\"" + idx + "\">Submit proof</button>";
+    }
+    if (requiresProof && state === "Active" && Number(m.state) === 1 && isBacker && !hasVotedFlag) {
+      actions += "<button type=\"button\" class=\"small\" data-action=\"vote-yes\" data-id=\"" + i + "\" data-idx=\"" + idx + "\">Vote yes</button>" +
+        "<button type=\"button\" class=\"small ghost\" data-action=\"vote-no\" data-id=\"" + i + "\" data-idx=\"" + idx + "\">Vote no</button>";
+    }
+    if (canRelease) {
+      actions += "<button type=\"button\" class=\"small\" data-action=\"release\" data-id=\"" + i + "\" data-idx=\"" + idx + "\">Release milestone</button>";
+    }
+    return "<div class=\"milestone\"><b>Goal " + (idx + 1) + ": " + amount + " tUSD8</b> - " + label +
+      (requiresProof ? "<div class=\"muted\">Yes: " + yes + " tUSD8 | No: " + no + " tUSD8</div>" : "") +
+      proofView(m.proofURI) +
+      (hasVotedFlag ? "<div class=\"muted\">You already voted on this goal.</div>" : "") +
+      actions + "</div>";
+  };
+
+  const projectCard = (entry) => {
+    const i = entry.id;
+    const r = entry.project;
+    const mine = entry.mine;
+    const milestones = entry.milestones;
+    const votedFlags = entry.votedFlags;
+    const goal = Number(ethers.formatUnits(r.goal, DECIMALS));
+    const raised = Number(ethers.formatUnits(r.totalRaised, DECIMALS));
+    const released = ethers.formatUnits(r.released, DECIMALS);
+    const mineText = ethers.formatUnits(mine, DECIMALS);
+    const pct = goal > 0 ? Math.min(100, Math.round((raised / goal) * 100)) : 0;
+    const deadlineMs = Number(r.deadline) * 1000;
+    const state = STATES[Number(r.state)];
+    const requiresProof = r.requiresProof === true || Number(r[8]) === 1;
+    const payee = r.payee || r[1];
+    const label = Date.now() > deadlineMs && state === "Funding" ? "Deadline passed" : state;
+    const modeLabel = requiresProof ? "Trust" : "No proof";
+    const isOwner = account && account.toLowerCase() === r.owner.toLowerCase();
+    const isPayee = account && payee && account.toLowerCase() === String(payee).toLowerCase();
+    const canSubmitProof = isOwner || isPayee;
+    const isBacker = mine > 0n;
+    const div = document.createElement("div");
+    div.className = "project" + (selectedProjectId === i ? " selected" : "");
+    div.dataset.projectId = String(i);
+    let html = "<div class=\"project-top\"><b>" + esc(r.name) + "</b><span class=\"tag\">" + (entry.demo ? "Demo | " : "") + esc(label) + " | " + esc(modeLabel) + "</span></div>" +
+      "<div class=\"bar\"><div style=\"width:" + pct + "%\"></div></div>" +
+      "<div class=\"muted\">" + raised + " of " + goal + " tUSD8 raised (" + pct + "%) | Released: " + released + " tUSD8</div>" +
+      "<div class=\"project-details\">" +
+      "<p class=\"project-desc\">" + esc(r.description) + "</p>" +
+      "<div class=\"muted\">Project ID: " + i + "</div>" +
+      "<div class=\"muted\">Ends: " + esc(new Date(deadlineMs).toLocaleString()) + "</div>" +
+      "<div class=\"muted\">Creator: " + esc(short(r.owner)) + (isOwner ? " (you)" : "") + "</div>" +
+      "<div class=\"muted\">Recipient: " + esc(short(String(payee))) + (isPayee ? " (you)" : "") + "</div>" +
+      "<div class=\"muted\">Your contribution: " + mineText + " tUSD8</div>";
+    if (state === "Funding") {
+      html += "<label>Amount (tUSD8)<input id=\"contribute-amount-" + i + "\" type=\"number\" min=\"0\" step=\"0.000001\" placeholder=\"25\"></label>" +
+        "<button type=\"button\" class=\"small\" data-action=\"contribute\" data-id=\"" + i + "\">Contribute</button>";
+    }
+    milestones.forEach((m, idx) => {
+      const earlierReleased = milestones.slice(0, idx).every((mm) => Number(mm.state) === 2);
+      const yesNum = Number(ethers.formatUnits(m.yesVotes, DECIMALS));
+      const canRelease = requiresProof && state === "Active" && Number(m.state) === 1 && earlierReleased && yesNum > raised / 2;
+      html += milestoneHtml(i, m, idx, canSubmitProof, isBacker, votedFlags[idx], state, requiresProof, raised, canRelease);
+    });
+    if (state === "Funding" && Date.now() > deadlineMs) {
+      if (!requiresProof) {
+        html += raised === 0 ? "<div class=\"muted\">Goal missed. Nothing was raised.</div><button type=\"button\" class=\"small\" data-action=\"finalize\" data-id=\"" + i + "\">Finalize funding</button>" : "<div class=\"muted\">No proof. The recipient claims whatever was raised, with no refund.</div><button type=\"button\" class=\"small\" data-action=\"finalize\" data-id=\"" + i + "\">Finalize funding</button>";
+      } else if (raised >= goal) {
+        html += "<div class=\"muted\">Goal reached.</div><button type=\"button\" class=\"small\" data-action=\"finalize\" data-id=\"" + i + "\">Finalize funding</button>";
+      } else {
+        html += "<div class=\"muted\">Goal missed.</div><button type=\"button\" class=\"small\" data-action=\"finalize\" data-id=\"" + i + "\">Finalize funding</button>";
+        if (isBacker) html += "<button type=\"button\" class=\"small\" data-action=\"refund\" data-id=\"" + i + "\">Claim refund</button>";
+      }
+    }
+    if (state === "Refunding" && isBacker) {
+      html += "<div class=\"muted\">Goal missed.</div><button type=\"button\" class=\"small\" data-action=\"refund\" data-id=\"" + i + "\">Claim refund</button>";
+    }
+    if (state === "Active" || state === "Completed") {
+      if (!requiresProof && raised < goal) {
+        html += raised === 0 ? "<div class=\"muted\">Goal missed. Nothing was raised, so nothing was paid out.</div>" : "<div class=\"muted\">Paid out. No proof, no refund.</div>";
+      } else {
+        html += "<div class=\"muted\">Goal reached.</div>";
+      }
+    }
+    html += "</div>";
+    div.innerHTML = html;
+    div.onclick = (e) => {
+      if (e.target.tagName === "BUTTON" || e.target.tagName === "INPUT" || e.target.tagName === "A") return;
+      openProjectModal(entry);
+    };
+    return div;
+  };
+
+  let modalOpen = false;
+  let modalEntryId = null;
+  let lastRowTouch = 0;
+  const openProjectModal = (entry) => {
+    const card = projectCard(entry);
+    card.classList.add("open");
+    card.onclick = null;
+    const box = $("modalContent");
+    box.innerHTML = "";
+    box.appendChild(card);
+    bindCardButtons(box);
+    $("projectModal").style.display = "flex";
+    modalOpen = true;
+    modalEntryId = entry.id;
+  };
+  const closeProjectModal = () => {
+    $("projectModal").style.display = "none";
+    $("modalContent").innerHTML = "";
+    modalOpen = false;
+    modalEntryId = null;
+  };
+  const refreshModal = () => {
+    if (!modalOpen || modalEntryId === null) return;
+    const entry = loadedProjects.find((item) => item.id === modalEntryId);
+    if (!entry) { closeProjectModal(); return; }
+    const card = projectCard(entry);
+    card.classList.add("open");
+    card.onclick = null;
+    const box = $("modalContent");
+    box.innerHTML = "";
+    box.appendChild(card);
+    bindCardButtons(box);
+  };
+  $("modalClose").addEventListener("click", closeProjectModal);
+  $("projectModal").addEventListener("click", (e) => { if (e.target === $("projectModal")) closeProjectModal(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && modalOpen) closeProjectModal(); });
+  const autoFlip = (listEl) => {
+    if (!listEl || modalOpen) return;
+    if (Date.now() - lastRowTouch < 10000) return;
+    const card = listEl.querySelector(".project");
+    const step = card ? card.offsetWidth + 12 : 320;
+    if (listEl.scrollLeft + listEl.clientWidth >= listEl.scrollWidth - 10) {
+      listEl.scrollTo({ left: 0, behavior: "smooth" });
+    } else {
+      listEl.scrollBy({ left: step, behavior: "smooth" });
+    }
+  };
+  setInterval(() => { autoFlip($("projectList")); autoFlip($("completedList")); }, 5000);
+  document.querySelectorAll(".project-list").forEach((listEl) => {
+    listEl.addEventListener("pointerdown", () => { lastRowTouch = Date.now(); });
+    listEl.addEventListener("touchstart", () => { lastRowTouch = Date.now(); });
+  });
+
+  const renderProjects = () => {
+    const query = ($("searchInput").value || "").trim().toLowerCase();
+    const list = $("projectList");
+    const completed = $("completedList");
+    list.innerHTML = "";
+    completed.innerHTML = "";
+    const filtered = loadedProjects.filter((entry) => {
+      if (!query) return true;
+      return entry.project.name.toLowerCase().includes(query) || entry.project.description.toLowerCase().includes(query);
+    });
+    const active = filtered.filter((entry) => Number(entry.project.deadline) * 1000 > Date.now());
+    const done = filtered.filter((entry) => Number(entry.project.deadline) * 1000 <= Date.now());
+    if (loadedProjects.length === 0) {
+      list.innerHTML = "<p class='muted'>No projects yet.</p>";
+      completed.innerHTML = "<p class='muted'>No completed fundraising yet.</p>";
+      $("activeLabel").style.display = "none";
+      return;
+    }
+    $("activeLabel").style.display = active.length > 0 ? "block" : "none";
+    if (active.length === 0) list.innerHTML = "<p class='muted'>No active projects match that search.</p>";
+    active.forEach((entry) => { list.appendChild(projectCard(entry)); });
+    if (done.length === 0) completed.innerHTML = "<p class='muted'>No completed fundraising yet.</p>";
+    done.forEach((entry) => { completed.appendChild(projectCard(entry)); });
+    bindCardButtons(list);
+    bindCardButtons(completed);
+  };
+
+  const bindCardButtons = (list) => {
+    list.querySelectorAll("button[data-action]").forEach((button) => {
+      button.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        const id = Number(button.dataset.id);
+        const idx = Number(button.dataset.idx || "0");
+        const action = button.dataset.action;
+        const entry = loadedProjects.find((item) => item.id === id);
+        if (entry && entry.demo && action !== "select") { show("Demo project. Deploy the contract to use it."); return; }
+        if (action === "select") {
+          const entry = loadedProjects.find((item) => item.id === id);
+          selectProject(id, entry ? entry.project.name : "Project " + id);
+          return;
+        }
+        if (action === "contribute") {
+          try {
+          const card = button.closest(".project");
+          const amountInput = card ? card.querySelector("input[id^='contribute-amount-']") : null;
+          const amount = toUnits(amountInput ? amountInput.value : "");
+          if (amount === null || amount <= 0n) { show("Error: Enter an amount to contribute."); return; }
+          if (entry) {
+            const remaining = entry.project.goal - entry.project.totalRaised;
+            if (amount > remaining) { show("Error: Only " + ethers.formatUnits(remaining, DECIMALS) + " tUSD8 left to reach the goal."); return; }
+          }
+          if (!contractReady()) { show("Error: Paste the new redeployed contract address into CONTRACT first."); return; }
+          if (!signer) await connect();
+          const allowance = await tokenContract(false).allowance(account, CONTRACT);
+          if (allowance < amount) {
+            show("Confirm Approve tUSD8 in MetaMask...");
+            const approveTx = await tokenContract(true).approve(CONTRACT, amount);
+            show("Approve sent. Waiting for confirmation...");
+            await approveTx.wait();
+            show("Approve done! Now confirm Contribute in MetaMask...");
+          }
+          await send("contribute", () => [id, amount], "Contribute");
+          } catch (err) {
+            show("Error: " + (err.shortMessage || err.reason || err.message));
+          }
+          return;
+        }
+        if (action === "finalize") await send("finalizeFunding", () => [id], "Finalize funding");
+        if (action === "refund") {
+          const entry = loadedProjects.find((item) => item.id === id);
+          if (entry && Number(entry.project.state) === 0) {
+            const ok = await send("finalizeFunding", () => [id], "Finalize funding");
+            if (!ok) return;
+          }
+          await send("refund", () => [id], "Refund");
+        }
+        if (action === "release") await send("releaseMilestone", () => [id, idx], "Release milestone");
+        if (action === "vote-yes") await send("vote", () => [id, idx, true], "Vote yes");
+        if (action === "vote-no") await send("vote", () => [id, idx, false], "Vote no");
+        if (action === "proof") {
+          const proofCard = button.closest(".project");
+          const proofInput = proofCard ? proofCard.querySelector("#proof-" + id + "-" + idx) : null;
+          let proof = proofInput ? proofInput.value.trim() : "";
+          const fileInput = proofCard ? proofCard.querySelector("#proof-file-" + id + "-" + idx) : null;
+          if (!proof && fileInput && fileInput.files && fileInput.files[0]) {
+            try { proof = await uploadProofFile(fileInput.files[0]); } catch (err) { show("Error: " + err.message); return; }
+          }
+          if (!proof) { show("Error: Pick a proof image or paste a proof link first."); return; }
+          await send("submitProof", () => [id, idx, proof], "Submit proof");
+        }
+      });
+    });
+  };
+
+
+  const demoMilestone = (amount, state) => ({ amount: ethers.parseUnits(String(amount), DECIMALS), proofURI: "", yesVotes: 0n, noVotes: 0n, state });
+  const demoProject = (id, name, description, owner, payee, goal, raised, released, daysFromNow, requiresProof, state, milestoneAmounts, milestoneStates, mine) => {
+    const now = Math.floor(Date.now() / 1000);
+    return {
+      id, demo: true,
+      project: {
+        owner, payee, name, description,
+        goal: ethers.parseUnits(String(goal), DECIMALS),
+        deadline: now + daysFromNow * 86400,
+        totalRaised: ethers.parseUnits(String(raised), DECIMALS),
+        released: ethers.parseUnits(String(released), DECIMALS),
+        requiresProof, state
+      },
+      mine: ethers.parseUnits(String(mine), DECIMALS),
+      milestones: milestoneAmounts.map((a, i) => demoMilestone(a, milestoneStates[i] || 0)),
+      votedFlags: milestoneAmounts.map(() => false)
+    };
+  };
+  const getDemoProjects = () => [
+    demoProject(1001, "Community garden in Lagos", "Build a community garden in Lagos with raised beds, water tanks and tools for local families.", "0xab0dea681bd8648ec853505c55c6ef477e5552f8", "0xab0dea681bd8648ec853505c55c6ef477e5552f8", 100, 62, 0, 3, true, 0, [60, 40], [0, 0], 0),
+    demoProject(1002, "School books for kids in Abuja", "Buy school books and learning materials for kids in Abuja.", "0x1111111111111111111111111111111111111111", "0x2222222222222222222222222222222222222222", 50, 18, 0, 1, false, 0, [50], [0], 0),
+    demoProject(1003, "Clean water well in Kano", "Dig a clean water well in Kano so families have safe water close to home.", "0x3333333333333333333333333333333333333333", "0x3333333333333333333333333333333333333333", 200, 145, 0, 7, true, 0, [100, 100], [0, 0], 10),
+    demoProject(1004, "Solar lights for a village", "Solar lights for a village with no steady power, so children can study at night.", "0x4444444444444444444444444444444444444444", "0x4444444444444444444444444444444444444444", 80, 80, 40, -2, true, 1, [40, 40], [2, 0], 0),
+    demoProject(1005, "Food drive in Port Harcourt", "A food drive in Port Harcourt for families who need a meal this week.", "0x5555555555555555555555555555555555555555", "0x5555555555555555555555555555555555555555", 60, 42, 42, -1, false, 2, [60], [2], 0),
+    demoProject(1006, "Coding bootcamp for teens", "A coding bootcamp for teens, teaching them to build their first website.", "0x6666666666666666666666666666666666666666", "0x6666666666666666666666666666666666666666", 150, 90, 0, -3, true, 3, [75, 75], [0, 0], 25),
+    demoProject(1007, "Health clinic supplies", "Medical supplies for a small health clinic, bandages, gloves and basic medicine.", "0x7777777777777777777777777777777777777777", "0x7777777777777777777777777777777777777777", 120, 120, 120, -5, true, 2, [60, 60], [2, 2], 0),
+    demoProject(1008, "Playground repair in Enugu", "Repair a playground in Enugu, new swings, slides and a safe surface for kids.", "0x8888888888888888888888888888888888888888", "0x8888888888888888888888888888888888888888", 40, 40, 40, -4, false, 2, [40], [2], 0)
+  ];
+
+  const loadProjects = async () => {
+    if (!contractReady()) {
+      loadedProjects = getDemoProjects();
+      renderProjects();
+      show("Showing demo projects. Deploy the contract to use real projects.");
+      return;
+    }
+    if (!provider) provider = new ethers.JsonRpcProvider("https://rpc-test.qday.info");
+    const c = fundingContract(false);
+    let count = 0;
+    try { count = Number(await c.projectCount()); } catch (e) { show("Error: Could not load projects. Check your connection and reload."); return; }
+    const entries = [];
+    for (let i = 0; i < count && i < MAX_PROJECTS; i++) {
+      try {
+        const r = await c.getProject(i);
+        const mine = account ? await c.contributions(i, account) : 0n;
+        const mCount = Number(await c.milestoneCount(i));
+        const milestones = [];
+        const votedFlags = [];
+        for (let j = 0; j < mCount; j++) {
+          milestones.push(await c.getMilestone(i, j));
+          votedFlags.push(account ? await c.hasVoted(i, j, account) : false);
+        }
+        entries.push({ id: i, project: r, mine, milestones, votedFlags });
+      } catch (e) { continue; }
+    }
+    loadedProjects = entries;
+    renderProjects();
+    refreshModal();
+    show("Loaded " + entries.length + " project(s).");
+  };
+
+  $("connectBtn").addEventListener("click", async () => {
+    try { await connect(); show("Wallet connected."); loadProjects().catch(() => {}); }
+    catch (err) { show("Error: " + (err.shortMessage || err.message)); }
+  });
+
+  let visibleGoals = 1;
+  $("addGoalBtn").addEventListener("click", () => {
+    if (visibleGoals >= 5) return;
+    visibleGoals += 1;
+    const row = $("goalRow" + visibleGoals);
+    if (row) row.style.display = "block";
+    if (visibleGoals >= 5) $("addGoalBtn").style.display = "none";
+  });
+
+  $("createBtn").addEventListener("click", () => send("createProject", () => {
+    const name = $("projectName").value.trim();
+    if (!name) throw new Error("Enter a project name.");
+    const description = $("projectDescription").value.trim();
+    if (!description) throw new Error("Enter a project description.");
+    const payeeText = $("payee").value.trim();
+    const payee = payeeText === "" ? ZERO_ADDRESS : payeeText;
+    if (payeeText !== "" && !ethers.isAddress(payeeText)) throw new Error("Enter a valid recipient wallet address, or leave it blank.");
+    const goal = toUnits($("goal").value);
+    if (goal === null || goal <= 0n) throw new Error("Enter a funding goal.");
+    const amounts = [toUnits($("m1").value), toUnits($("m2").value), toUnits($("m3").value), toUnits($("m4").value), toUnits($("m5").value)].filter((a) => a !== null && a > 0n);
+    if (amounts.length === 0) throw new Error("Enter at least one goal payout.");
+    if (amounts.length > 5) throw new Error("Use at most 5 goals.");
+    const sum = amounts.reduce((a, b) => a + b, 0n);
+    if (sum !== goal) throw new Error("Goals add up to " + ethers.formatUnits(sum, DECIMALS) + " tUSD8, but the goal is " + ethers.formatUnits(goal, DECIMALS) + " tUSD8.");
+    const mins = durationMinutes();
+    if (!mins || mins <= 0) throw new Error("Pick how long fundraising should run.");
+    const deadline = BigInt(Math.floor(Date.now() / 1000) + mins * 60);
+    const mode = document.querySelector("input[name='mode']:checked");
+    const requiresProof = !mode || mode.value === "trust";
+    return [name, description, payee, goal, deadline, amounts, requiresProof];
+  }, "Create project"));
+
+  $("searchInput").addEventListener("input", renderProjects);
+  const rowStep = (listEl) => { const card = listEl.querySelector(".project"); return card ? card.offsetWidth + 12 : 320; };
+  $("activePrev").addEventListener("click", () => { lastRowTouch = Date.now(); $("projectList").scrollBy({ left: -rowStep($("projectList")), behavior: "smooth" }); });
+  $("activeNext").addEventListener("click", () => { lastRowTouch = Date.now(); $("projectList").scrollBy({ left: rowStep($("projectList")), behavior: "smooth" }); });
+  $("donePrev").addEventListener("click", () => { lastRowTouch = Date.now(); $("completedList").scrollBy({ left: -rowStep($("completedList")), behavior: "smooth" }); });
+  $("doneNext").addEventListener("click", () => { lastRowTouch = Date.now(); $("completedList").scrollBy({ left: rowStep($("completedList")), behavior: "smooth" }); });
+
+  if (typeof ethers === "undefined") {
+    show("Error: ethers library did not load. Check your connection and reload.");
+  } else {
+    loadProjects().catch((err) => { show("Error: " + (err.shortMessage || err.message)); });
+  }
+</script>
+</body>
+</html>
