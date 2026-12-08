@@ -211,7 +211,6 @@
         <a href="#newProjectCard">Start a fundraiser</a>
         <a href="#projectsCard" class="ghost-link">Browse projects</a>
       </div>
-      <p id="walletInfo" style="margin-top:14px; color:#cffafe; font-size:13px; word-break: break-all;"></p>
     </div>
     <div class="steps">
       <div class="step-card"><b>Start a fundraiser</b><span>Set your goal, your recipient, and how long it runs.</span></div>
@@ -321,6 +320,7 @@
   let provider = null;
   let signer = null;
   let account = null;
+  let myBalance = null;
   let loadedProjects = [];
   let selectedProjectId = null;
   let proofUrls = {};
@@ -426,8 +426,7 @@
     const signature = await signer.signMessage(message);
     const recovered = ethers.verifyMessage(message, signature);
     if (recovered.toLowerCase() !== account.toLowerCase()) throw new Error("Signature did not match your wallet.");
-    const balance = await tokenContract(false).balanceOf(account);
-    $("walletInfo").textContent = "Connected: " + account + " | tUSD8: " + ethers.formatUnits(balance, DECIMALS);
+    myBalance = await tokenContract(false).balanceOf(account);
     $("connectBtn").textContent = short(account);
   };
 
@@ -435,15 +434,17 @@
     window.ethereum.on("chainChanged", () => {
       signer = null;
       account = null;
+      myBalance = null;
       $("connectBtn").textContent = "Connect wallet";
-      $("walletInfo").textContent = "";
+      loadProjects().catch(() => {});
       show("Network changed. Connect again and sign in.");
     });
     window.ethereum.on("accountsChanged", () => {
       signer = null;
       account = null;
+      myBalance = null;
       $("connectBtn").textContent = "Connect wallet";
-      $("walletInfo").textContent = "";
+      loadProjects().catch(() => {});
       show("Wallet account changed. Connect again and sign in.");
     });
   };
@@ -555,6 +556,7 @@
       "<div class=\"muted\">Recipient: " + esc(short(String(payee))) + (isPayee ? " (you)" : "") + "</div>" +
       "<div class=\"muted\">Your contribution: " + mineText + " tUSD8</div>";
     if (state === "Funding") {
+      if (myBalance !== null) html += "<div class=\"muted\" style=\"text-align:right\">Balance: " + ethers.formatUnits(myBalance, DECIMALS) + " tUSD8</div>";
       html += "<label>Amount (tUSD8)<input id=\"contribute-amount-" + i + "\" type=\"number\" min=\"0\" step=\"0.000001\" placeholder=\"25\"></label>" +
         "<button type=\"button\" class=\"small\" data-action=\"contribute\" data-id=\"" + i + "\">Contribute</button>";
     }
@@ -777,6 +779,7 @@
       return;
     }
     if (!provider) provider = new ethers.JsonRpcProvider("https://rpc-test.qday.info");
+    if (account) { try { myBalance = await tokenContract(false).balanceOf(account); } catch (e) {} }
     const c = fundingContract(false);
     let count = 0;
     try { count = Number(await c.projectCount()); } catch (e) { show("Error: Could not load projects. Check your connection and reload."); return; }
