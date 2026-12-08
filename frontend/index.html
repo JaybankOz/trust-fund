@@ -774,7 +774,6 @@
     if (!contractReady()) {
       loadedProjects = getDemoProjects();
       renderProjects();
-      show("Showing demo projects. Deploy the contract to use real projects.");
       return;
     }
     if (!provider) provider = new ethers.JsonRpcProvider("https://rpc-test.qday.info");
@@ -799,7 +798,6 @@
     loadedProjects = entries;
     renderProjects();
     refreshModal();
-    show("Loaded " + entries.length + " project(s).");
   };
 
   $("connectBtn").addEventListener("click", async () => {
