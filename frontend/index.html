@@ -200,7 +200,7 @@
   <div class="topbar">
     <div class="topbar-inner">
       <div class="brand">Trust <span>Fund</span></div>
-      <button id="connectBtn" class="ghost" style="margin-top:0;">Connect MetaMask</button>
+      <button id="connectBtn" class="ghost" style="margin-top:0;">Connect wallet</button>
     </div>
   </div>
   <div class="wrap">
@@ -423,31 +423,21 @@
     if (recovered.toLowerCase() !== account.toLowerCase()) throw new Error("Signature did not match your wallet.");
     const balance = await tokenContract(false).balanceOf(account);
     $("walletInfo").textContent = "Connected: " + account + " | tUSD8: " + ethers.formatUnits(balance, DECIMALS);
-    $("connectBtn").textContent = "Connected";
+    $("connectBtn").textContent = short(account);
   };
 
-  const updateConnectButton = async () => {
-    if (!window.ethereum || account) return;
-    try {
-      const p = new ethers.BrowserProvider(window.ethereum);
-      const net = await p.getNetwork();
-      if (Number(net.chainId) !== CHAIN_ID) $("connectBtn").textContent = "Switch network";
-    } catch (e) {}
-  };
-  updateConnectButton();
   if (window.ethereum) {
     window.ethereum.on("chainChanged", () => {
       signer = null;
       account = null;
-      $("connectBtn").textContent = "Connect MetaMask";
+      $("connectBtn").textContent = "Connect wallet";
       $("walletInfo").textContent = "";
-      updateConnectButton();
       show("Network changed. Connect again and sign in.");
     });
     window.ethereum.on("accountsChanged", () => {
       signer = null;
       account = null;
-      $("connectBtn").textContent = "Connect MetaMask";
+      $("connectBtn").textContent = "Connect wallet";
       $("walletInfo").textContent = "";
       show("Wallet account changed. Connect again and sign in.");
     });
