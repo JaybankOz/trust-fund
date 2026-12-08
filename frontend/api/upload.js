@@ -17,18 +17,28 @@ module.exports = async (req, res) => {
       res.status(400).json({ error: "Empty upload" });
       return;
     }
-    const pomf = await fetch("https://pomf.lain.la/upload.php", {
-      method: "POST",
-      headers: { "content-type": req.headers["content-type"] || "application/octet-stream" },
-      body,
-    });
-    const data = await pomf.json();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    let pomf;
+    try {
+      pomf = await fetch("https://pomf.lain.la/upload.php", {
+        method: "POST",
+        headers: { "content-type": req.headers["content-type"] || "application/octet-stream" },
+        body,
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+    const text = await pomf.text();
+    let data;
+    try { data = JSON.parse(text); } catch (e) { data = null; }
     if (data && data.success && data.files && data.files[0] && data.files[0].url) {
       res.status(200).json({ url: data.files[0].url });
       return;
     }
-    res.status(502).json({ error: "Pomf rejected the upload" });
+    res.status(502).json({ error: "Pomf rejected the upload", status: pomf.status, body: text.slice(0, 200) });
   } catch (e) {
-    res.status(500).json({ error: "Upload failed" });
+    res.status(500).json({ error: "Upload failed", detail: String((e && e.message) || e) });
   }
 };
