@@ -543,7 +543,7 @@
   const proofView = (proofURI) => {
     if (!proofURI) return "";
     const isVideo = /\.(mp4|mov|webm)$/i.test(proofURI);
-    const isImage = !isVideo && !/\.(heic|heif)$/i.test(proofURI) && (/\.(png|jpg|jpeg|gif|webp)$/i.test(proofURI) || proofURI.includes("pomf") || proofURI.includes("catbox"));
+    const isImage = !isVideo && !/\.(heic|heif)$/i.test(proofURI) && !proofURI.includes("tmpfiles.org") && (/\.(png|jpg|jpeg|gif|webp)$/i.test(proofURI) || proofURI.includes("pomf") || proofURI.includes("catbox"));
     const link = "<div class=\"muted\">Proof: <a href=\"" + esc(proofURI) + "\" target=\"_blank\" rel=\"noopener\">" + esc(proofURI) + "</a></div>";
     return link + (isImage ? "<img src=\"" + esc(proofURI) + "\" alt=\"Proof image\">" : "");
   };

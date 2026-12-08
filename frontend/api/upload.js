@@ -34,6 +34,20 @@ module.exports = async (req, res) => {
         parse: (t) => (t && t.startsWith("http") ? t.trim() : null),
       },
       {
+        name: "uguu",
+        url: "https://uguu.se/upload.php",
+        parse: (t) => {
+          try { const d = JSON.parse(t); return d && d.success && d.files && d.files[0] && d.files[0].url; } catch (e) { return null; }
+        },
+      },
+      {
+        name: "pixeldrain",
+        url: "https://pixeldrain.com/api/file",
+        parse: (t) => {
+          try { const d = JSON.parse(t); return d && d.id ? "https://pixeldrain.com/u/" + d.id : null; } catch (e) { return null; }
+        },
+      },
+      {
         name: "tmpfiles",
         url: "https://tmpfiles.org/api/v1/upload",
         parse: (t) => {
