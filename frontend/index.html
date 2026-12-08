@@ -67,7 +67,7 @@
       font-family: inherit;
     }
     input:focus, textarea:focus { outline: none; border-color: var(--blue); background: #fff; box-shadow: 0 0 0 3px var(--blue-soft); }
-    textarea { min-height: 32px; resize: vertical; }
+    textarea { min-height: 32px; height: auto; resize: none; overflow: hidden; }
     .row { display: grid; grid-template-columns: 1fr; gap: 12px; }
     @media (max-width: 480px) { .row { grid-template-columns: 1fr; } }
     @media (max-width: 640px) {
@@ -273,7 +273,7 @@
       <p id="activeLabel" class="muted" style="display:none; font-weight:700; color: var(--blue-dark);">Active fundraisers</p>
       <div class="project-row">
         <button type="button" class="row-arrow" id="activePrev" aria-label="Previous project">&lsaquo;</button>
-        <div id="projectList" class="project-list"><div class="project"><div class="project-top"><b>Community garden in Lagos</b><span class="tag">Demo | Funding | Trust</span></div><div class="bar"><div style="width:62%"></div></div><div class="muted">62 of 100 tUSD8 raised (62%) | Released: 0 tUSD8</div></div><div class="project"><div class="project-top"><b>School books for kids in Abuja</b><span class="tag">Demo | Funding | No proof</span></div><div class="bar"><div style="width:36%"></div></div><div class="muted">18 of 50 tUSD8 raised (36%) | Released: 0 tUSD8</div></div><div class="project"><div class="project-top"><b>Clean water well in Kano</b><span class="tag">Demo | Funding | Trust</span></div><div class="bar"><div style="width:73%"></div></div><div class="muted">145 of 200 tUSD8 raised (73%) | Released: 0 tUSD8</div></div></div>
+        <div id="projectList" class="project-list"><noscript><div class="project"><div class="project-top"><b>Community garden in Lagos</b><span class="tag">Demo | Funding | Trust</span></div><div class="bar"><div style="width:62%"></div></div><div class="muted">62 of 100 tUSD8 raised (62%) | Released: 0 tUSD8</div></div><div class="project"><div class="project-top"><b>School books for kids in Abuja</b><span class="tag">Demo | Funding | No proof</span></div><div class="bar"><div style="width:36%"></div></div><div class="muted">18 of 50 tUSD8 raised (36%) | Released: 0 tUSD8</div></div><div class="project"><div class="project-top"><b>Clean water well in Kano</b><span class="tag">Demo | Funding | Trust</span></div><div class="bar"><div style="width:73%"></div></div><div class="muted">145 of 200 tUSD8 raised (73%) | Released: 0 tUSD8</div></div></noscript></div>
         <button type="button" class="row-arrow" id="activeNext" aria-label="Next project">&rsaquo;</button>
       </div>
     </div>
@@ -281,7 +281,7 @@
       <div class="card-head"><h2>Completed fundraising</h2></div>
       <div class="project-row">
         <button type="button" class="row-arrow" id="donePrev" aria-label="Previous project">&lsaquo;</button>
-        <div id="completedList" class="project-list"><div class="project"><div class="project-top"><b>Solar lights for a village</b><span class="tag">Demo | Active | Trust</span></div><div class="bar"><div style="width:100%"></div></div><div class="muted">80 of 80 tUSD8 raised (100%) | Released: 40 tUSD8</div></div><div class="project"><div class="project-top"><b>Food drive in Port Harcourt</b><span class="tag">Demo | Completed | No proof</span></div><div class="bar"><div style="width:70%"></div></div><div class="muted">42 of 60 tUSD8 raised (70%) | Released: 42 tUSD8</div></div><div class="project"><div class="project-top"><b>Coding bootcamp for teens</b><span class="tag">Demo | Refunding | Trust</span></div><div class="bar"><div style="width:60%"></div></div><div class="muted">90 of 150 tUSD8 raised (60%) | Released: 0 tUSD8</div></div><div class="project"><div class="project-top"><b>Health clinic supplies</b><span class="tag">Demo | Completed | Trust</span></div><div class="bar"><div style="width:100%"></div></div><div class="muted">120 of 120 tUSD8 raised (100%) | Released: 120 tUSD8</div></div><div class="project"><div class="project-top"><b>Playground repair in Enugu</b><span class="tag">Demo | Completed | No proof</span></div><div class="bar"><div style="width:100%"></div></div><div class="muted">40 of 40 tUSD8 raised (100%) | Released: 40 tUSD8</div></div></div>
+        <div id="completedList" class="project-list"><noscript><div class="project"><div class="project-top"><b>Solar lights for a village</b><span class="tag">Demo | Active | Trust</span></div><div class="bar"><div style="width:100%"></div></div><div class="muted">80 of 80 tUSD8 raised (100%) | Released: 40 tUSD8</div></div><div class="project"><div class="project-top"><b>Food drive in Port Harcourt</b><span class="tag">Demo | Completed | No proof</span></div><div class="bar"><div style="width:70%"></div></div><div class="muted">42 of 60 tUSD8 raised (70%) | Released: 42 tUSD8</div></div><div class="project"><div class="project-top"><b>Coding bootcamp for teens</b><span class="tag">Demo | Refunding | Trust</span></div><div class="bar"><div style="width:60%"></div></div><div class="muted">90 of 150 tUSD8 raised (60%) | Released: 0 tUSD8</div></div><div class="project"><div class="project-top"><b>Health clinic supplies</b><span class="tag">Demo | Completed | Trust</span></div><div class="bar"><div style="width:100%"></div></div><div class="muted">120 of 120 tUSD8 raised (100%) | Released: 120 tUSD8</div></div><div class="project"><div class="project-top"><b>Playground repair in Enugu</b><span class="tag">Demo | Completed | No proof</span></div><div class="bar"><div style="width:100%"></div></div><div class="muted">40 of 40 tUSD8 raised (100%) | Released: 40 tUSD8</div></div></noscript></div>
         <button type="button" class="row-arrow" id="doneNext" aria-label="Next project">&rsaquo;</button>
       </div>
     </div>
@@ -862,6 +862,8 @@
   ];
 
   const loadProjects = async () => {
+    $("projectList").innerHTML = "<p class='muted'>Loading projects...</p>";
+    $("completedList").innerHTML = "<p class='muted'>Loading projects...</p>";
     if (!contractReady()) {
       loadedProjects = getDemoProjects();
       renderProjects();
@@ -871,7 +873,7 @@
     if (account) { try { myBalance = await tokenContract(false).balanceOf(account); } catch (e) {} }
     const c = fundingContract(false);
     let count = 0;
-    try { count = Number(await c.projectCount()); } catch (e) { show("Error: Could not load projects. Check your connection and reload."); return; }
+    try { count = Number(await c.projectCount()); } catch (e) { show("Error: Could not load projects. Check your connection and reload."); $("projectList").innerHTML = "<p class='muted'>Could not load projects.</p>"; $("completedList").innerHTML = "<p class='muted'>Could not load projects.</p>"; return; }
     const entries = [];
     for (let i = 0; i < count && i < MAX_PROJECTS; i++) {
       try {
@@ -955,7 +957,15 @@
   };
   $("newProjectCard").addEventListener("input", saveFormDraft);
   $("newProjectCard").addEventListener("change", saveFormDraft);
+  const autoGrowDescription = () => {
+    const el = $("projectDescription");
+    el.style.height = "auto";
+    el.style.height = (el.scrollHeight + 2) + "px";
+  };
+  $("projectDescription").addEventListener("input", autoGrowDescription);
+
   restoreFormDraft();
+  autoGrowDescription();
 
   $("createBtn").addEventListener("click", () => { send("createProject", () => {
     const name = $("projectName").value.trim();
