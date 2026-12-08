@@ -441,7 +441,10 @@
     $("connectBtn").textContent = short(account);
   };
 
-  if (window.ethereum) {
+  let walletListenersAttached = false;
+  const attachWalletListeners = () => {
+    if (!window.ethereum || walletListenersAttached) return;
+    walletListenersAttached = true;
     window.ethereum.on("chainChanged", () => {
       signer = null;
       account = null;
@@ -463,18 +466,33 @@
       show("Wallet account changed. Connect again and sign in.");
     });
   };
+  attachWalletListeners();
 
   const restoreSession = async () => {
+    for (let attempt = 0; attempt < 10 && !window.ethereum; attempt++) {
+      await new Promise((r) => setTimeout(r, 200));
+    }
     if (!window.ethereum) return;
-    provider = new ethers.BrowserProvider(window.ethereum);
-    const net = await provider.getNetwork();
-    if (Number(net.chainId) !== CHAIN_ID) { provider = null; return; }
-    const accounts = await provider.send("eth_accounts", []);
-    if (!accounts || accounts.length === 0) { provider = null; return; }
-    signer = await provider.getSigner();
-    account = await signer.getAddress();
-    $("connectBtn").textContent = short(account);
-    try { myBalance = await tokenContract(false).balanceOf(account); } catch (e) {}
+    attachWalletListeners();
+    try {
+      const walletProvider = new ethers.BrowserProvider(window.ethereum);
+      const accounts = await walletProvider.send("eth_accounts", []);
+      if (!accounts || accounts.length === 0) return;
+      const walletSigner = await walletProvider.getSigner();
+      account = await walletSigner.getAddress();
+      signer = walletSigner;
+      provider = walletProvider;
+      const net = await walletProvider.getNetwork();
+      if (Number(net.chainId) !== CHAIN_ID) {
+        provider = new ethers.JsonRpcProvider("https://rpc-test.qday.info");
+      }
+      $("connectBtn").textContent = short(account);
+      try { myBalance = await tokenContract(false).balanceOf(account); } catch (e) {}
+    } catch (e) {
+      provider = null;
+      signer = null;
+      account = null;
+    }
   };
 
   const send = async (fn, argsFn, label) => {
