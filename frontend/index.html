@@ -496,10 +496,29 @@
     }
   };
 
+  const compressImage = async (file) => {
+    if (!file.type.startsWith("image/")) return file;
+    try {
+      const bitmap = await createImageBitmap(file);
+      const maxDim = 1600;
+      const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+      if (scale === 1 && file.size <= 2 * 1024 * 1024) { bitmap.close(); return file; }
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.85));
+      if (!blob) return file;
+      return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+    } catch (e) { return file; }
+  };
+
   const uploadProofFile = async (file) => {
     show("Uploading proof image...");
+    const uploadFile = await compressImage(file);
     const form = new FormData();
-    form.append("files[]", file);
+    form.append("files[]", uploadFile);
     try {
       const res = await fetch("https://pomf.lain.la/upload.php", { method: "POST", body: form });
       const data = await res.json();
@@ -507,19 +526,19 @@
     } catch (e) {}
     const form2 = new FormData();
     form2.append("reqtype", "fileupload");
-    form2.append("fileToUpload", file);
+    form2.append("fileToUpload", uploadFile);
     try {
       const res2 = await fetch("https://catbox.moe/user/api.php", { method: "POST", body: form2 });
       const text = await res2.text();
       if (text && text.startsWith("http")) return text.trim();
     } catch (e) {}
-    throw new Error("Proof upload failed. Try a smaller image, or paste a proof link instead.");
+    throw new Error("Proof upload failed. Try a smaller JPG or PNG image, or paste a proof link instead.");
   };
 
   const proofView = (proofURI) => {
     if (!proofURI) return "";
     const isVideo = /\.(mp4|mov|webm)$/i.test(proofURI);
-    const isImage = !isVideo && (/\.(png|jpg|jpeg|gif|webp)$/i.test(proofURI) || proofURI.includes("pomf") || proofURI.includes("catbox"));
+    const isImage = !isVideo && !/\.(heic|heif)$/i.test(proofURI) && (/\.(png|jpg|jpeg|gif|webp)$/i.test(proofURI) || proofURI.includes("pomf") || proofURI.includes("catbox"));
     const link = "<div class=\"muted\">Proof: <a href=\"" + esc(proofURI) + "\" target=\"_blank\" rel=\"noopener\">" + esc(proofURI) + "</a></div>";
     return link + (isImage ? "<img src=\"" + esc(proofURI) + "\" alt=\"Proof image\">" : "");
   };
