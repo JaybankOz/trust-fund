@@ -520,6 +520,9 @@
     try {
       const relayForm = new FormData();
       relayForm.append("files[]", uploadFile);
+      relayForm.append("fileToUpload", uploadFile);
+      relayForm.append("file", uploadFile);
+      relayForm.append("reqtype", "fileupload");
       const relayRes = await fetch("/api/upload", { method: "POST", body: relayForm });
       if (relayRes.ok) {
         const relayData = await relayRes.json();
