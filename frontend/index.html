@@ -332,6 +332,7 @@
   let myBalance = null;
   let signedIn = false;
   let loadedProjects = [];
+  let expiredIds = new Set();
   let selectedProjectId = null;
   let proofUrls = {};
 
@@ -625,7 +626,7 @@
       "<div class=\"muted\">Creator: " + esc(short(r.owner)) + (isOwner ? " (you)" : "") + "</div>" +
       "<div class=\"muted\">Recipient: " + esc(short(String(payee))) + (isPayee ? " (you)" : "") + "</div>" +
       "<div class=\"muted\">Your contribution: " + mineText + " tUSD8</div>";
-    if (state === "Funding") {
+    if (state === "Funding" && Date.now() <= deadlineMs) {
       if (myBalance !== null) html += "<div class=\"muted\" style=\"text-align:right\">Balance: " + ethers.formatUnits(myBalance, DECIMALS) + " tUSD8</div>";
       html += "<label>Amount (tUSD8)<input id=\"contribute-amount-" + i + "\" type=\"number\" min=\"0\" step=\"0.000001\" placeholder=\"25\"></label>" +
         "<button type=\"button\" class=\"small\" data-action=\"contribute\" data-id=\"" + i + "\">Contribute</button>";
@@ -732,6 +733,16 @@
     }
   };
   setInterval(() => { autoFlip($("projectList")); autoFlip($("completedList")); }, 5000);
+  const refreshExpired = () => {
+    if (loadedProjects.length === 0) return;
+    const now = Date.now();
+    const newlyExpired = loadedProjects.some((entry) => Number(entry.project.deadline) * 1000 <= now && !expiredIds.has(entry.id));
+    if (!newlyExpired) return;
+    loadedProjects.forEach((entry) => { if (Number(entry.project.deadline) * 1000 <= now) expiredIds.add(entry.id); });
+    renderProjects();
+    refreshModal();
+  };
+  setInterval(refreshExpired, 30000);
   document.querySelectorAll(".project-list").forEach((listEl) => {
     listEl.addEventListener("pointerdown", () => { lastRowTouch = Date.now(); });
     listEl.addEventListener("touchstart", () => { lastRowTouch = Date.now(); });
@@ -866,6 +877,7 @@
     $("completedList").innerHTML = "<p class='muted'>Loading projects...</p>";
     if (!contractReady()) {
       loadedProjects = getDemoProjects();
+      expiredIds = new Set(loadedProjects.filter((entry) => Number(entry.project.deadline) * 1000 <= Date.now()).map((entry) => entry.id));
       renderProjects();
       return;
     }
@@ -890,6 +902,7 @@
       } catch (e) { continue; }
     }
     loadedProjects = entries;
+    expiredIds = new Set(entries.filter((entry) => Number(entry.project.deadline) * 1000 <= Date.now()).map((entry) => entry.id));
     renderProjects();
     refreshModal();
   };
