@@ -758,8 +758,10 @@
       if (!query) return true;
       return entry.project.name.toLowerCase().includes(query) || entry.project.description.toLowerCase().includes(query);
     });
-    const active = filtered.filter((entry) => Number(entry.project.state) === 0 || Number(entry.project.state) === 1);
-    const done = filtered.filter((entry) => Number(entry.project.state) === 2 || Number(entry.project.state) === 3);
+    const expired = (entry) => Number(entry.project.deadline) * 1000 <= Date.now();
+    const funded = (entry) => entry.project.totalRaised >= entry.project.goal;
+    const active = filtered.filter((entry) => Number(entry.project.state) === 1 || (Number(entry.project.state) === 0 && (!expired(entry) || funded(entry))));
+    const done = filtered.filter((entry) => Number(entry.project.state) === 2 || Number(entry.project.state) === 3 || (Number(entry.project.state) === 0 && expired(entry) && !funded(entry)));
     if (loadedProjects.length === 0) {
       list.innerHTML = "<p class='muted'>No projects yet.</p>";
       completed.innerHTML = "<p class='muted'>No completed fundraising yet.</p>";
