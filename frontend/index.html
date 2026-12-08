@@ -25,7 +25,7 @@
       color: var(--ink);
       line-height: 1.5;
     }
-    .topbar { background: var(--black); color: #fff; padding: 18px 20px; }
+    .topbar { background: var(--black); color: #fff; padding: 18px 20px; position: relative; }
     .topbar-inner {
       max-width: 100%; margin: 0 auto;
       display: flex; align-items: center; justify-content: space-between;
@@ -126,6 +126,9 @@
     .modal-x { position: absolute; top: 10px; right: 12px; width: 32px; height: 32px; border-radius: 50%; background: var(--blue-soft); color: var(--blue-dark); border: none; font-size: 20px; font-weight: 700; line-height: 1; margin: 0; padding: 0; }
     .modal-box .project { border: none; border-radius: 0; padding: 0; margin-top: 0; cursor: default; }
     .modal-box .project:hover { border-color: transparent; box-shadow: none; }
+    .wallet-menu { position: absolute; top: calc(100% + 8px); right: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.25); padding: 16px; width: 280px; max-width: calc(100vw - 32px); z-index: 60; color: #0f172a; }
+    .wallet-menu .wallet-addr { word-break: break-all; font-size: 14px; margin: 6px 0 12px; }
+    .wallet-menu-x { position: absolute; top: 8px; right: 10px; width: 28px; height: 28px; border-radius: 50%; background: var(--blue-soft); color: var(--blue-dark); border: none; font-size: 18px; font-weight: 700; line-height: 1; margin: 0; padding: 0; }
     .project-details { display: none; }
     .project.open .project-details { display: block; }
     .milestone {
@@ -201,6 +204,12 @@
     <div class="topbar-inner">
       <div class="brand">Trust <span>Fund</span></div>
       <button id="connectBtn" class="ghost" style="margin-top:0;">Connect wallet</button>
+    </div>
+    <div id="walletMenu" class="wallet-menu" style="display:none;">
+      <button type="button" id="walletMenuClose" class="wallet-menu-x" aria-label="Close">&times;</button>
+      <div class="muted">Connected wallet</div>
+      <div id="walletMenuAddress" class="wallet-addr"></div>
+      <button type="button" class="small" id="disconnectBtn">Disconnect</button>
     </div>
   </div>
   <div class="wrap">
@@ -435,6 +444,7 @@
       signer = null;
       account = null;
       myBalance = null;
+      hideWalletMenu();
       $("connectBtn").textContent = "Connect wallet";
       loadProjects().catch(() => {});
       show("Network changed. Connect again and sign in.");
@@ -443,6 +453,7 @@
       signer = null;
       account = null;
       myBalance = null;
+      hideWalletMenu();
       $("connectBtn").textContent = "Connect wallet";
       loadProjects().catch(() => {});
       show("Wallet account changed. Connect again and sign in.");
@@ -628,9 +639,27 @@
     box.appendChild(card);
     bindCardButtons(box);
   };
+  let walletMenuOpen = false;
+  const hideWalletMenu = () => { $("walletMenu").style.display = "none"; walletMenuOpen = false; };
+  const toggleWalletMenu = () => {
+    if (walletMenuOpen) { hideWalletMenu(); return; }
+    $("walletMenuAddress").textContent = account || "";
+    $("walletMenu").style.display = "block";
+    walletMenuOpen = true;
+  };
+  const disconnectWallet = async () => {
+    try { if (provider) await provider.send("wallet_revokePermissions", [{ eth_accounts: {} }]); } catch (e) {}
+    signer = null;
+    account = null;
+    myBalance = null;
+    $("connectBtn").textContent = "Connect wallet";
+    hideWalletMenu();
+    loadProjects().catch(() => {});
+    show("Wallet disconnected.");
+  };
   $("modalClose").addEventListener("click", closeProjectModal);
   $("projectModal").addEventListener("click", (e) => { if (e.target === $("projectModal")) closeProjectModal(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && modalOpen) closeProjectModal(); });
+  document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (modalOpen) closeProjectModal(); if (walletMenuOpen) hideWalletMenu(); });
   const autoFlip = (listEl) => {
     if (!listEl || modalOpen) return;
     if (Date.now() - lastRowTouch < 10000) return;
@@ -804,8 +833,14 @@
   };
 
   $("connectBtn").addEventListener("click", async () => {
+    if (account) { toggleWalletMenu(); return; }
     try { await connect(); show("Wallet connected."); loadProjects().catch(() => {}); }
     catch (err) { show("Error: " + (err.shortMessage || err.message)); }
+  });
+  $("disconnectBtn").addEventListener("click", () => { disconnectWallet().catch(() => {}); });
+  $("walletMenuClose").addEventListener("click", hideWalletMenu);
+  document.addEventListener("click", (e) => {
+    if (walletMenuOpen && !$("walletMenu").contains(e.target) && e.target !== $("connectBtn")) hideWalletMenu();
   });
 
   let visibleGoals = 1;
