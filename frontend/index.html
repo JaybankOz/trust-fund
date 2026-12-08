@@ -517,12 +517,14 @@
   const uploadProofFile = async (file) => {
     show("Uploading proof image...");
     const uploadFile = await compressImage(file);
-    const form = new FormData();
-    form.append("files[]", uploadFile);
     try {
-      const res = await fetch("https://pomf.lain.la/upload.php", { method: "POST", body: form });
-      const data = await res.json();
-      if (data && data.success && data.files && data.files[0] && data.files[0].url) return data.files[0].url;
+      const relayForm = new FormData();
+      relayForm.append("files[]", uploadFile);
+      const relayRes = await fetch("/api/upload", { method: "POST", body: relayForm });
+      if (relayRes.ok) {
+        const relayData = await relayRes.json();
+        if (relayData && relayData.url) return relayData.url;
+      }
     } catch (e) {}
     const form2 = new FormData();
     form2.append("reqtype", "fileupload");
