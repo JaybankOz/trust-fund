@@ -473,8 +473,8 @@
     if (!accounts || accounts.length === 0) { provider = null; return; }
     signer = await provider.getSigner();
     account = await signer.getAddress();
-    myBalance = await tokenContract(false).balanceOf(account);
     $("connectBtn").textContent = short(account);
+    try { myBalance = await tokenContract(false).balanceOf(account); } catch (e) {}
   };
 
   const send = async (fn, argsFn, label) => {
