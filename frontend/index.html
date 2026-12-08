@@ -330,6 +330,7 @@
   let signer = null;
   let account = null;
   let myBalance = null;
+  let signedIn = false;
   let loadedProjects = [];
   let selectedProjectId = null;
   let proofUrls = {};
@@ -435,6 +436,7 @@
     const signature = await signer.signMessage(message);
     const recovered = ethers.verifyMessage(message, signature);
     if (recovered.toLowerCase() !== account.toLowerCase()) throw new Error("Signature did not match your wallet.");
+    signedIn = true;
     myBalance = await tokenContract(false).balanceOf(account);
     $("connectBtn").textContent = short(account);
   };
@@ -443,6 +445,7 @@
     window.ethereum.on("chainChanged", () => {
       signer = null;
       account = null;
+      signedIn = false;
       myBalance = null;
       hideWalletMenu();
       $("connectBtn").textContent = "Connect wallet";
@@ -452,6 +455,7 @@
     window.ethereum.on("accountsChanged", () => {
       signer = null;
       account = null;
+      signedIn = false;
       myBalance = null;
       hideWalletMenu();
       $("connectBtn").textContent = "Connect wallet";
@@ -460,11 +464,24 @@
     });
   };
 
+  const restoreSession = async () => {
+    if (!window.ethereum) return;
+    provider = new ethers.BrowserProvider(window.ethereum);
+    const net = await provider.getNetwork();
+    if (Number(net.chainId) !== CHAIN_ID) { provider = null; return; }
+    const accounts = await provider.send("eth_accounts", []);
+    if (!accounts || accounts.length === 0) { provider = null; return; }
+    signer = await provider.getSigner();
+    account = await signer.getAddress();
+    myBalance = await tokenContract(false).balanceOf(account);
+    $("connectBtn").textContent = short(account);
+  };
+
   const send = async (fn, argsFn, label) => {
     try {
       if (!contractReady()) throw new Error("Paste the new redeployed contract address into CONTRACT first.");
       const args = argsFn();
-      if (!signer) await connect();
+      if (!signedIn) await connect();
       const c = fundingContract(true);
       show("Confirm " + label + " in MetaMask...");
       const tx = await c[fn](...args);
@@ -651,6 +668,7 @@
     try { if (provider) await provider.send("wallet_revokePermissions", [{ eth_accounts: {} }]); } catch (e) {}
     signer = null;
     account = null;
+    signedIn = false;
     myBalance = null;
     $("connectBtn").textContent = "Connect wallet";
     hideWalletMenu();
@@ -729,7 +747,7 @@
             if (amount > remaining) { show("Error: Only " + ethers.formatUnits(remaining, DECIMALS) + " tUSD8 left to reach the goal."); return; }
           }
           if (!contractReady()) { show("Error: Paste the new redeployed contract address into CONTRACT first."); return; }
-          if (!signer) await connect();
+          if (!signedIn) await connect();
           const allowance = await tokenContract(false).allowance(account, CONTRACT);
           if (allowance < amount) {
             show("Confirm Approve tUSD8 in MetaMask...");
@@ -885,7 +903,7 @@
   if (typeof ethers === "undefined") {
     show("Error: ethers library did not load. Check your connection and reload.");
   } else {
-    loadProjects().catch((err) => { show("Error: " + (err.shortMessage || err.message)); });
+    restoreSession().catch(() => {}).finally(() => { loadProjects().catch((err) => { show("Error: " + (err.shortMessage || err.message)); }); });
   }
 </script>
 </body>
