@@ -543,7 +543,7 @@
       actions += "<button type=\"button\" class=\"small\" data-action=\"release\" data-id=\"" + i + "\" data-idx=\"" + idx + "\">Release milestone</button>";
     }
     return "<div class=\"milestone\"><b>Goal " + (idx + 1) + ": " + amount + " tUSD8</b> - " + label +
-      (requiresProof ? "<div class=\"muted\">Yes: " + yes + " tUSD8 | No: " + no + " tUSD8</div>" : "") +
+      (requiresProof && Number(m.state) === 1 ? "<div class=\"muted\">Votes: Yes: " + yes + " tUSD8 | No: " + no + " tUSD8</div>" : "") +
       proofView(m.proofURI) +
       (hasVotedFlag ? "<div class=\"muted\">You already voted on this goal.</div>" : "") +
       actions + "</div>";
