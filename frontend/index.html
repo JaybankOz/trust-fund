@@ -892,9 +892,54 @@
     const row = $("goalRow" + visibleGoals);
     if (row) row.style.display = "block";
     if (visibleGoals >= 5) $("addGoalBtn").style.display = "none";
+    saveFormDraft();
   });
 
-  $("createBtn").addEventListener("click", () => send("createProject", () => {
+  const DRAFT_KEY = "trustfund-new-project-draft";
+  const saveFormDraft = () => {
+    try {
+      const mode = document.querySelector("input[name='mode']:checked");
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({
+        name: $("projectName").value,
+        description: $("projectDescription").value,
+        payee: $("payee").value,
+        mode: mode ? mode.value : "trust",
+        goal: $("goal").value,
+        m1: $("m1").value, m2: $("m2").value, m3: $("m3").value, m4: $("m4").value, m5: $("m5").value,
+        visibleGoals,
+        durationAmount: $("durationAmount").value,
+        durationUnit,
+      }));
+    } catch (e) {}
+  };
+  const clearFormDraft = () => { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} };
+  const restoreFormDraft = () => {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); } catch (e) {}
+    if (!d || typeof d !== "object") return;
+    if (typeof d.name === "string") $("projectName").value = d.name;
+    if (typeof d.description === "string") $("projectDescription").value = d.description;
+    if (typeof d.payee === "string") $("payee").value = d.payee;
+    if (d.mode === "trust" || d.mode === "noproof") {
+      const r = document.querySelector("input[name='mode'][value='" + d.mode + "']");
+      if (r) r.checked = true;
+    }
+    if (typeof d.goal === "string") $("goal").value = d.goal;
+    ["m1", "m2", "m3", "m4", "m5"].forEach((id) => { if (typeof d[id] === "string") $(id).value = d[id]; });
+    if (typeof d.visibleGoals === "number" && d.visibleGoals >= 1 && d.visibleGoals <= 5) {
+      visibleGoals = d.visibleGoals;
+      for (let g = 2; g <= 5; g++) { const row = $("goalRow" + g); if (row) row.style.display = g <= visibleGoals ? "block" : "none"; }
+      $("addGoalBtn").style.display = visibleGoals >= 5 ? "none" : "";
+    }
+    if (typeof d.durationAmount === "string") $("durationAmount").value = d.durationAmount;
+    if (d.durationUnit === "minutes" || d.durationUnit === "hours" || d.durationUnit === "days") setDurationUnit(d.durationUnit);
+    updateDeadlinePreview();
+  };
+  $("newProjectCard").addEventListener("input", saveFormDraft);
+  $("newProjectCard").addEventListener("change", saveFormDraft);
+  restoreFormDraft();
+
+  $("createBtn").addEventListener("click", () => { send("createProject", () => {
     const name = $("projectName").value.trim();
     if (!name) throw new Error("Enter a project name.");
     const description = $("projectDescription").value.trim();
@@ -915,7 +960,7 @@
     const mode = document.querySelector("input[name='mode']:checked");
     const requiresProof = !mode || mode.value === "trust";
     return [name, description, payee, goal, deadline, amounts, requiresProof];
-  }, "Create project"));
+  }, "Create project").then((ok) => { if (ok) clearFormDraft(); }); });
 
   $("searchInput").addEventListener("input", renderProjects);
   const rowStep = (listEl) => { const card = listEl.querySelector(".project"); return card ? card.offsetWidth + 12 : 320; };
