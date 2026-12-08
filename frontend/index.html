@@ -567,11 +567,11 @@
     return link + (isImage ? "<img src=\"" + esc(proofURI) + "\" alt=\"Proof image\">" : "");
   };
 
-  const milestoneHtml = (i, m, idx, canSubmitProof, isBacker, hasVotedFlag, state, requiresProof, raised, canRelease) => {
+  const milestoneHtml = (i, m, idx, canSubmitProof, isBacker, hasVotedFlag, state, requiresProof, raised, canRelease, funded) => {
     const amount = ethers.formatUnits(m.amount, DECIMALS);
     const yes = ethers.formatUnits(m.yesVotes, DECIMALS);
     const no = ethers.formatUnits(m.noVotes, DECIMALS);
-    const label = Number(m.state) === 2 && raised === 0 ? "Not funded" : MILESTONE_STATES[Number(m.state)];
+    const label = Number(m.state) === 2 && raised === 0 ? "Not funded" : Number(m.state) === 0 && funded ? "Reached" : MILESTONE_STATES[Number(m.state)];
     let actions = "";
     if (canSubmitProof && requiresProof && state === "Active" && Number(m.state) === 0) {
       actions += "<label>Proof image or file<input id=\"proof-file-" + i + "-" + idx + "\" type=\"file\" accept=\"image/*,.pdf,.mp4,.mov\"></label>" +
@@ -631,11 +631,13 @@
       html += "<label>Amount (tUSD8)<input id=\"contribute-amount-" + i + "\" type=\"number\" min=\"0\" step=\"0.000001\" placeholder=\"25\"></label>" +
         "<button type=\"button\" class=\"small\" data-action=\"contribute\" data-id=\"" + i + "\">Contribute</button>";
     }
+    let cumulative = 0n;
+    const fundedFlags = milestones.map((mm) => { cumulative += mm.amount; return r.totalRaised >= cumulative; });
     milestones.forEach((m, idx) => {
       const earlierReleased = milestones.slice(0, idx).every((mm) => Number(mm.state) === 2);
       const yesNum = Number(ethers.formatUnits(m.yesVotes, DECIMALS));
       const canRelease = requiresProof && state === "Active" && Number(m.state) === 1 && earlierReleased && yesNum > raised / 2;
-      html += milestoneHtml(i, m, idx, canSubmitProof, isBacker, votedFlags[idx], state, requiresProof, raised, canRelease);
+      html += milestoneHtml(i, m, idx, canSubmitProof, isBacker, votedFlags[idx], state, requiresProof, raised, canRelease, fundedFlags[idx]);
     });
     if (state === "Funding" && Date.now() > deadlineMs) {
       if (!requiresProof) {
