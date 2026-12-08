@@ -416,7 +416,12 @@
     if (Number(net.chainId) !== CHAIN_ID) await switchToTestnet();
     signer = await provider.getSigner();
     account = await signer.getAddress();
-    const message = "Sign in to Trust Fund\n\nWallet: " + account + "\nNetwork: QDay Aevum Testnet (44005)\n\nThis signature proves you own this wallet. It costs nothing and moves no funds.";
+    const domain = window.location.host || "trust-fund";
+    const uri = window.location.origin && window.location.origin !== "null" ? window.location.origin : "https://" + domain;
+    const nonceBytes = new Uint8Array(12);
+    crypto.getRandomValues(nonceBytes);
+    const nonce = Array.from(nonceBytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    const message = domain + " wants you to sign in with your Ethereum account:\n" + account + "\n\nSign in to Trust Fund. This proves you own this wallet. It costs nothing and moves no funds.\n\nURI: " + uri + "\nVersion: 1\nChain ID: 44005\nNonce: " + nonce + "\nIssued At: " + new Date().toISOString();
     show("Sign the message in MetaMask to prove you own this wallet...");
     const signature = await signer.signMessage(message);
     const recovered = ethers.verifyMessage(message, signature);
