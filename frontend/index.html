@@ -133,6 +133,7 @@
     .wallet-menu-x { position: absolute; top: 8px; right: 10px; width: 28px; height: 28px; border-radius: 50%; background: var(--blue-soft); color: var(--blue-dark); border: none; font-size: 18px; font-weight: 700; line-height: 1; margin: 0; padding: 0; }
     .project-details { display: none; }
     .project.open .project-details { display: block; }
+    .countdown { font-size: 13px; color: var(--muted); margin-top: 6px; text-align: right; }
     .milestone {
       margin-top: 12px; padding: 12px;
       background: var(--blue-soft);
@@ -673,10 +674,10 @@
         html += "<div class=\"muted\">Goal reached.</div>";
       }
     }
-    if (state === "Funding") {
-      html += "<div class=\"muted countdown\" data-deadline=\"" + deadlineMs + "\" style=\"text-align:right\">" + formatRemaining(deadlineMs - Date.now()) + "</div>";
-    }
     html += "</div>";
+    if (state === "Funding") {
+      html += "<div class=\"countdown\" data-deadline=\"" + deadlineMs + "\">" + formatRemaining(deadlineMs - Date.now()) + "</div>";
+    }
     div.innerHTML = html;
     div.onclick = (e) => {
       if (e.target.tagName === "BUTTON" || e.target.tagName === "INPUT" || e.target.tagName === "A") return;
