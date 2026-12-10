@@ -249,11 +249,11 @@
         <input id="goal" type="number" min="0" step="0.000001" placeholder="100">
       </label>
       <div class="row">
-        <label>Target 1 payout (tUSD8)<input id="m1" type="number" min="0" step="0.000001" value="100"></label>
-        <label id="goalRow2" style="display:none;">Target 2 payout (tUSD8)<input id="m2" type="number" min="0" step="0.000001" value="0"></label>
-        <label id="goalRow3" style="display:none;">Target 3 payout (tUSD8)<input id="m3" type="number" min="0" step="0.000001" value="0"></label>
-        <label id="goalRow4" style="display:none;">Target 4 payout (tUSD8)<input id="m4" type="number" min="0" step="0.000001" value="0"></label>
-        <label id="goalRow5" style="display:none;">Target 5 payout (tUSD8)<input id="m5" type="number" min="0" step="0.000001" value="0"></label>
+        <label>Target 1 payout (tUSD8)<input id="m1" type="number" min="0" step="0.000001" placeholder="100"></label>
+        <label id="goalRow2" style="display:none;">Target 2 payout (tUSD8)<input id="m2" type="number" min="0" step="0.000001" placeholder="0"></label>
+        <label id="goalRow3" style="display:none;">Target 3 payout (tUSD8)<input id="m3" type="number" min="0" step="0.000001" placeholder="0"></label>
+        <label id="goalRow4" style="display:none;">Target 4 payout (tUSD8)<input id="m4" type="number" min="0" step="0.000001" placeholder="0"></label>
+        <label id="goalRow5" style="display:none;">Target 5 payout (tUSD8)<input id="m5" type="number" min="0" step="0.000001" placeholder="0"></label>
       </div>
       <button id="addGoalBtn" type="button" class="ghost small">Add target</button>
       <label>Duration</label>
@@ -1005,6 +1005,23 @@
     el.style.height = (el.scrollHeight + 2) + "px";
   };
   $("projectDescription").addEventListener("input", autoGrowDescription);
+  const resetNewProjectForm = () => {
+    $("projectName").value = "";
+    $("projectDescription").value = "";
+    $("payee").value = "";
+    const trustMode = document.querySelector("input[name='mode'][value='trust']");
+    if (trustMode) trustMode.checked = true;
+    $("goal").value = "";
+    $("m1").value = "";
+    ["m2", "m3", "m4", "m5"].forEach((id) => { $(id).value = ""; });
+    visibleGoals = 1;
+    for (let g = 2; g <= 5; g++) { const row = $("goalRow" + g); if (row) row.style.display = "none"; }
+    $("addGoalBtn").style.display = "";
+    $("durationAmount").value = "7";
+    setDurationUnit("days");
+    autoGrowDescription();
+    updateDeadlinePreview();
+  };
 
   restoreFormDraft();
   autoGrowDescription();
@@ -1030,7 +1047,7 @@
     const mode = document.querySelector("input[name='mode']:checked");
     const requiresProof = !mode || mode.value === "trust";
     return [name, description, payee, goal, deadline, amounts, requiresProof];
-  }, "Create project").then((ok) => { if (ok) clearFormDraft(); }); });
+  }, "Create project").then((ok) => { if (ok) { clearFormDraft(); resetNewProjectForm(); } }); });
 
   $("searchInput").addEventListener("input", renderProjects);
   const rowStep = (listEl) => { const card = listEl.querySelector(".project"); return card ? card.offsetWidth + 12 : 320; };
