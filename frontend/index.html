@@ -334,6 +334,7 @@
   let account = null;
   let myBalance = null;
   let signedIn = false;
+  let connecting = false;
   let loadedProjects = [];
   let expiredIds = new Set();
   let selectedProjectId = null;
@@ -427,7 +428,11 @@
     provider = new ethers.BrowserProvider(window.ethereum);
     await provider.send("eth_requestAccounts", []);
     const net = await provider.getNetwork();
-    if (Number(net.chainId) !== CHAIN_ID) await switchToTestnet();
+    if (Number(net.chainId) !== CHAIN_ID) {
+      await switchToTestnet();
+      provider = new ethers.BrowserProvider(window.ethereum);
+      await provider.send("eth_requestAccounts", []);
+    }
     signer = await provider.getSigner();
     account = await signer.getAddress();
     const domain = window.location.host || "trust-fund";
@@ -449,7 +454,9 @@
   const attachWalletListeners = () => {
     if (!window.ethereum || walletListenersAttached) return;
     walletListenersAttached = true;
-    window.ethereum.on("chainChanged", () => {
+    window.ethereum.on("chainChanged", (newChainId) => {
+      const id = typeof newChainId === "string" ? parseInt(newChainId, 16) : Number(newChainId);
+      if (id === CHAIN_ID) { loadProjects().catch(() => {}); return; }
       signer = null;
       account = null;
       signedIn = false;
@@ -938,8 +945,11 @@
 
   $("connectBtn").addEventListener("click", async () => {
     if (account) { toggleWalletMenu(); return; }
+    if (connecting) return;
+    connecting = true;
     try { await connect(); show("Wallet connected."); loadProjects().catch(() => {}); }
     catch (err) { show("Error: " + (err.shortMessage || err.message)); }
+    finally { connecting = false; }
   });
   $("disconnectBtn").addEventListener("click", () => { disconnectWallet().catch(() => {}); });
   $("walletMenuClose").addEventListener("click", hideWalletMenu);
