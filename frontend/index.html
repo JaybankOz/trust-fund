@@ -517,6 +517,17 @@
       show("Sent. Waiting for confirmation...");
       await tx.wait();
       show(label + " done! Tx: " + tx.hash, 10000);
+      if (fn === "contribute") {
+        try {
+          const entry = loadedProjects.find((e) => e.id === Number(args[0]));
+          if (entry) {
+            entry.project.totalRaised = entry.project.totalRaised + args[1];
+            entry.mine = entry.mine + args[1];
+            renderProjects();
+            refreshModal();
+          }
+        } catch (e) {}
+      }
       loadProjects().catch(() => {});
       return true;
     } catch (err) {
